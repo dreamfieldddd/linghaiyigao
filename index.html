@@ -32,17 +32,29 @@ kbd{font:600 12px "Segoe UI",sans-serif;border:1px solid #ffffff38;display:inlin
 #peek{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);border-radius:24px;padding:8px 16px;background:#18312fee;font-size:13px}
 #albumPanel{width:min(910px,95vw);padding:14px 22px 16px}#albumPanel h2{font-size:20px}#albumView{display:block;width:100%;height:min(63vh,725px);margin:14px auto;border-radius:10px;background:#0c181c}
 #albumPanel .tools{justify-content:center}#albumCount{font:14px Consolas;color:var(--gold);margin:0 14px}
+#screen{cursor:crosshair}#tips #mouseTip{color:var(--gold)}
+#settings .sheet{width:min(550px,94vw);padding:26px 28px}
+#settings .setting{display:grid;grid-template-columns:112px 1fr 62px;align-items:center;gap:8px;margin:19px 0}
+#settings input{min-width:0;width:100%;accent-color:#f7d88d;cursor:pointer}
+#settings output{text-align:right;color:var(--gold);font:16px Consolas}
+#settings label{cursor:pointer}#settings input[type=checkbox]{width:16px;height:16px;vertical-align:middle;margin:0 7px 2px 0}
+#settings .row{display:flex;gap:29px;font-size:14px;color:#d9e4df;margin:20px 0 24px}
+#settings .tools{border-top:1px solid var(--line);padding-top:18px}
+#settings #resume{flex:1}#settings p{line-height:1.92}
+#pauseBtn{display:flex;align-items:center}#pauseBtn svg{display:block}
+#status{bottom:144px;z-index:23}
+@media(max-width:740px){#settings .setting{grid-template-columns:96px 1fr 55px}#tips #mouseTip{display:block}#motion{display:none}#tools #pauseBtn{padding:5px}}
 </style>
 <body>
 <canvas id="screen" tabindex="0"></canvas>
 <div id="hud">
  <div class="top">
   <div class="frost" id="badge"><div class="kicker">凌海市第一高级中学</div><div id="place">一年一班</div></div>
-  <nav id="tools" class="frost"><button id="mapbtn"><kbd>M</kbd> 校园地图</button><button id="viewbtn"><kbd>空格 × 2</kbd> <span id="flylabel">起飞</span></button><button id="notebtn"><kbd>P</kbd> 记建议 <span id="count"></span></button></nav>
+  <nav id="tools" class="frost"><button id="mapbtn"><kbd>M</kbd> 校园地图</button><button id="viewbtn"><kbd>空格 × 2</kbd> <span id="flylabel">起飞</span></button><button id="notebtn"><kbd>P</kbd> 记建议 <span id="count"></span></button><button id="pauseBtn" title="操作设置 · Esc" aria-label="操作设置"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"><path d="M3 6h10m4 0h4M3 12h3m4 0h11M3 18h9m4 0h5"/><circle cx="15" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></svg></button></nav>
  </div>
  <div class="bottom">
   <button id="dial" class="frost" title="打开校园地图"><canvas id="mini" width="290" height="290"></canvas><span>N</span></button>
-  <div id="tips" class="frost"><span><kbd>W A S D</kbd> 移动</span><span id="motion"><kbd>Shift</kbd> 跑步</span><span>单击后转头 · Esc 释放</span><span><kbd>H</kbd> 隐藏界面</span><span><kbd>F</kbd> 全屏</span></div>
+  <div id="tips" class="frost"><span><kbd>W A S D</kbd> 移动</span><span id="motion"><kbd>Shift</kbd> 跑步</span><span id="mouseTip">单击画面，移动鼠标转头</span><span><kbd>H</kbd> 隐藏界面</span><span><kbd>F</kbd> 全屏</span></div>
  </div>
  <div id="dot" hidden></div>
  <button class="frost" id="peek" hidden><kbd>E</kbd> 翻看班级相册</button>
@@ -53,12 +65,20 @@ kbd{font:600 12px "Segoe UI",sans-serif;border:1px solid #ffffff38;display:inlin
  <div class="tools"><button id="backPic">←　上一张</button><span id="albumCount"></span><button id="nextPic">下一张　→</button></div>
 </section></div>
 <div id="status"></div>
+<div id="settings" class="cover" hidden><section class="sheet">
+ <div class="head"><div><div class="kicker">夏日长风　/　第一人称</div><h2>操作设置</h2></div><button class="x" aria-label="关闭">×</button></div>
+ <p>移动鼠标环顾四周，按住右键看近处细节。<br>WASD 移动，Shift 疾跑，C 或 Ctrl 蹲下，空格跳跃。<br>双击空格起飞或落地。飞行时按住空格上升，C 下降。</p>
+ <label class="setting">鼠标灵敏度<input id="sens" type="range" min="20" max="280" step="5" value="100"><output id="sensN">100%</output></label>
+ <label class="setting">垂直视野<input id="field" type="range" min="50" max="90" step="1" value="67"><output id="fieldN">67°</output></label>
+ <div class="row"><label><input type="checkbox" id="invert">反转上下视角</label><label><input type="checkbox" id="sway" checked>走路时轻微起伏</label></div>
+ <div class="tools"><button class="accent" id="resume">继续漫游</button><button id="resetView">恢复默认</button><button id="openRoute">校园地图</button></div>
+</section></div>
 <div class="cover" id="route" hidden><section class="sheet">
  <div class="head"><div><div class="kicker">夏日长风　/　校园漫游</div><h2>想去哪里？</h2></div><button class="x">×</button></div>
  <p>选择地点或按数字键直达。东翼入口在操场一侧，沿折返楼梯可上二至四楼。</p>
  <div id="grid"><canvas id="map" width="860" height="860"></canvas><div id="jumps"></div></div>
- <div class="tools"><button id="speed">切换为流畅画质</button><button id="full">切换全屏</button><button id="reset">回到东翼入口</button></div>
- <div id="readme">第一人称 · 鼠标或方向键转头，滚轮变焦，双击空格起飞或落地。空格上升、Ctrl 下降、Shift 加速。飞行可穿过建筑。R 回到最近直达点，P 记录建议。仅三间指定教室开放。<br>本地离线预览 · Blender 与 Three.js。部分树木、路人、自行车来自张凯玄《夕照前卫 · 吉林大学中心校区》，按 CC BY 4.0 改色、简化与重新布置。纹理来自 Poly Haven。完整署名见随附说明。</div>
+ <div class="tools"><button id="speed">切换为流畅画质</button><button id="ambience">开启环境音 · B</button><button id="full">切换全屏</button><button id="reset">回到东翼入口</button></div>
+ <div id="readme">单击画面后，移动鼠标转头。Esc 调整灵敏度。空格跳跃，双击起飞或落地。飞行时按空格上升、C 下降、Shift 加速，可穿过建筑。R 回到最近直达点，P 记录建议。只开放指定的三间教室。<br>本地离线预览 · Blender 与 Three.js。部分树木、路人、自行车来自张凯玄《夕照前卫 · 吉林大学中心校区》，按 CC BY 4.0 改色、简化与重新布置。纹理来自 Poly Haven。完整署名见随附说明。</div>
 </section></div>
 <div id="notes" class="cover" hidden><section id="notePanel" class="sheet">
  <div class="head"><div><div class="kicker">校对笔记</div><h2 id="where">当前位置</h2></div><button class="x">×</button></div>
@@ -437,8 +457,16 @@ function refreshView(force=false){
   let count=0
   for(let m of matrices){
    let e=m.elements,l=(px-e[12])**2+(py-e[13])**2
-   let near=lite?13:27,bush=lite?16:37
-   let used=kind=='tree'?l<near*near:kind=='treeL'?l>=near*near&&l<310*310:kind=='bush'?l<bush*bush:kind=='bushL'?l>=bush*bush&&l<184*184:kind=='blade'?l<(lite?81:324):kind=='flower'?l<2500:kind=='extra'?l<25600:true
+   let used=true
+   if(kind==='tree'||kind==='treeL'||kind==='bush'||kind==='bushL'){
+    const tree=kind==='tree'||kind==='treeL'
+    const size=clamp(Math.hypot(e[8],e[9],e[10]),.46,1.28)
+    const range=tree?(lite?19:32)*(.71+.38*size):(lite?18:35)*(.80+.25*size)
+    const height=eyeZ-e[14]-(tree?5.1:.68)*size
+    const close=l+height*height<range*range
+    // Detailed mesh or its volume always fills this exact location.
+    used=kind.endsWith('L')?!close:close
+   }else used=kind=='blade'?l<(lite?81:324):kind=='flower'?l<2500:kind=='extra'?l<25600:true
    if(used)o.setMatrixAt(count++,m)
   }
   o.count=count;o.instanceMatrix.needsUpdate=true;o.visible=count>0;n+=count
@@ -470,7 +498,7 @@ async function load(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
  renderer.outputColorSpace=T.SRGBColorSpace
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.047
- scene=new T.Scene();scene.fog=new T.FogExp2(0xd7e4ec,.00191)
+ scene=new T.Scene();scene.fog=new T.FogExp2(0xd7e4ec,.00159)
  camera=new T.PerspectiveCamera(63,innerWidth/innerHeight,.042,1350);camera.up.copy(up)
  sun=new T.DirectionalLight(0xffdfb8,3.68);sun.castShadow=true
  sun.shadow.mapSize.set(3072,3072)
@@ -486,6 +514,9 @@ async function load(){
  for(let a of meta.trees)post(...a)
  const mat=campusMaterial()
  for(let r of meta.meshes)readMesh(r,buf,mat)
+ $('phase').textContent='准备远景树冠与柳荫'
+ await new Promise(r=>requestAnimationFrame(r))
+ buildForest()
  addFootShadows()
  environment=new T.Mesh(new T.SphereGeometry(1000,48,28),new T.ShaderMaterial({
   uniforms:{sky:{value:tex.sky}},side:T.BackSide,depthWrite:false,depthTest:false,
@@ -508,6 +539,141 @@ async function load(){
  jump(21);quality();updateCamera(0);draw()
  $('splash').hidden=true;interactive=true
  requestAnimationFrame(loop)
+}
+
+// Make one reusable set of orthogonal sections from each original Blender mesh.
+// Every slice retains its position inside the crown, including the top views.
+const forestVolumes=[]
+function buildForest(){
+ const stems=clusters.filter(g=>g.kind==='tree'||g.kind==='bush')
+ const proxies=clusters.filter(g=>g.kind==='treeL'||g.kind==='bushL')
+ if(!stems.length||stems.length!==proxies.length||!renderer.capabilities.isWebGL2)return
+ const cols=4,rows=Math.ceil(stems.length/cols),tile=Math.min(192,Math.floor(renderer.capabilities.maxTextureSize/(4*rows)))
+ const sheetSide=4*tile,samples=renderer.capabilities.maxTextureSize>=sheetSide*4?4:2
+ const atlas=new T.WebGLRenderTarget(cols*sheetSide,rows*sheetSide,{depthBuffer:false,generateMipmaps:false,minFilter:T.LinearMipmapLinearFilter})
+ atlas.texture.name='凌海 · 树木与灌木的正交切片'
+ const layerSize=sheetSide*samples
+ const layers=new T.WebGLRenderTarget(layerSize,layerSize,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ const bake=new T.ShaderMaterial({
+  uniforms:{base:{value:new V()},span:{value:new V()}},side:T.DoubleSide,
+  vertexShader:[
+   'attribute vec4 paint;uniform vec3 base,span;varying vec3 leafColor;',
+   'void main(){',
+   ' vec3 p=(position-base)/span;',
+   ' int id=gl_InstanceID;int a=id/5;',
+   ' vec3 q=a==0?p.xzy:a==1?p.yzx:p.xyz;',
+   ' vec2 tile=vec2(float(id%4),float(id/4));',
+   ' gl_Position=vec4((tile+q.xy)*.5-1.,2.*(5.*q.z-float(id%5))-1.,1.);',
+   ' leafColor=paint.rgb/255.;',
+   '}'
+  ].join('\n'),
+  fragmentShader:'varying vec3 leafColor;void main(){gl_FragColor=vec4(leafColor,1.);}'
+ })
+ const cam=new T.OrthographicCamera(-1,1,1,-1,0,4)
+ const quad=new T.PlaneGeometry(2,2),previousClear=renderer.getClearColor(new T.Color()),previousAlpha=renderer.getClearAlpha()
+ const copy=new T.ShaderMaterial({
+  uniforms:{src:{value:layers.texture},tileBase:{value:new T.Vector2()},area:{value:new T.Vector2(1/cols,1/rows)}},
+  depthTest:false,depthWrite:false,
+  vertexShader:'uniform vec2 tileBase,area;varying vec2 v;void main(){v=uv;gl_Position=vec4((tileBase+uv)*area*2.-1.,0.,1.);}',
+  fragmentShader:'uniform sampler2D src;varying vec2 v;void main(){gl_FragColor=texture2D(src,v);}'
+ })
+ const plane=new T.Mesh(quad,copy);plane.frustumCulled=false
+ const foliage=forestMaterial(atlas.texture)
+ const shadow=new T.MeshDepthMaterial({map:atlas.texture,depthPacking:T.RGBADepthPacking,alphaTest:.23,side:T.DoubleSide})
+ const prevTarget=renderer.getRenderTarget(),auto=renderer.autoClear
+ renderer.autoClear=false
+ const wasOn=renderer.shadowMap.enabled
+ renderer.shadowMap.enabled=false
+ renderer.setClearColor(0,0)
+ atlas.texture.generateMipmaps=true
+ renderer.setRenderTarget(atlas);renderer.clear()
+ atlas.texture.generateMipmaps=false
+ for(let i=0;i<stems.length;i++){
+  const stem=stems[i],far=proxies.find(g=>g.o.name===stem.o.name)
+  const geo=stem.o.geometry
+  geo.computeBoundingBox()
+  const b=geo.boundingBox.clone()
+  b.expandByVector(b.getSize(new V()).multiplyScalar(.058))
+  const extent=b.getSize(new V())
+  bake.uniforms.base.value.copy(b.min)
+  bake.uniforms.span.value.copy(extent)
+  bake.uniformsNeedUpdate=true
+  const slice=new T.InstancedMesh(geo,bake,15)
+  slice.frustumCulled=false
+  renderer.setRenderTarget(layers);renderer.clear();renderer.render(slice,cam)
+  slice.dispose()
+  const col=i%cols,row=Math.floor(i/cols)
+  copy.uniforms.tileBase.value.set(col,row);copy.uniformsNeedUpdate=true
+  if(i===stems.length-1)atlas.texture.generateMipmaps=true
+  renderer.setRenderTarget(atlas);renderer.render(plane,cam)
+  let old=far.o.geometry
+  far.o.geometry=volumeGeometry(b.min,extent,col,row,cols,rows,stem.kind==='bush')
+  far.o.material=foliage
+  far.o.customDepthMaterial=shadow
+  far.o.castShadow=true
+  far.o.renderOrder=2
+  forestVolumes.push(far.o)
+  old.dispose()
+ }
+ renderer.setRenderTarget(prevTarget);renderer.autoClear=auto
+ renderer.shadowMap.enabled=wasOn
+ renderer.setClearColor(previousClear,previousAlpha)
+ layers.dispose();bake.dispose();copy.dispose();quad.dispose()
+}
+function volumeGeometry(min,size,col,row,cols,rows,isBush){
+ let pos=[],uv=[],sample=[],ids=[]
+ for(let i=0;i<15;i++){
+  let axis=Math.floor(i/5),level=i%5,t=(level+.5)/5
+  let start=pos.length/3
+  for(let [a,b] of [[0,0],[1,0],[1,1],[0,1]]){
+   let [x,y,z]=axis===0?[a,t,b]:axis===1?[t,a,b]:[a,b,t]
+   pos.push(min.x+x*size.x,min.y+y*size.y,min.z+z*size.z)
+   sample.push(x-.5,y-.5,z-(isBush?.49:.6),isBush?1:0)
+   uv.push((col+(i%4+a)*.25)/cols,(row+(Math.floor(i/4)+b)*.25)/rows)
+  }
+  ids.push(start,start+1,start+2,start,start+2,start+3)
+ }
+ let g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setAttribute('crown',new T.Float32BufferAttribute(sample,4))
+ g.setIndex(ids);g.computeVertexNormals();g.computeBoundingSphere()
+ return g
+}
+function forestMaterial(map){
+ const m=new T.MeshLambertMaterial({side:T.DoubleSide})
+ m.shadowSide=T.DoubleSide
+ m.onBeforeCompile=s=>{
+  s.uniforms.sections={value:map}
+  s.vertexShader='attribute vec4 crown;varying vec2 card;varying vec3 axisN,profile,worldAt;varying float shrub;\n'+s.vertexShader.replace('#include <worldpos_vertex>',[
+   'card=uv;shrub=crown.w;',
+   'vec3 ex=normalize(instanceMatrix[0].xyz),ey=normalize(instanceMatrix[1].xyz),ez=normalize(instanceMatrix[2].xyz);',
+   'mat3 basisTree=mat3(ex,ey,ez);',
+   'axisN=basisTree*normal;',
+   'profile=basisTree*crown.xyz;',
+   'worldAt=(instanceMatrix*vec4(position,1.)).xyz;',
+   '#include <worldpos_vertex>'
+  ].join('\n'))
+  s.fragmentShader='varying vec2 card;varying vec3 axisN,profile,worldAt;varying float shrub;uniform sampler2D sections;\n'+s.fragmentShader.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>').replace('#include <color_fragment>',[
+   'vec3 eyeDir=normalize(cameraPosition-worldAt);',
+   'float facing=abs(dot(eyeDir,axisN));',
+   'vec4 sheet=texture2D(sections,card);',
+   'float viewD=length(vViewPosition);',
+   'float coverage=mix(.26,.102,smoothstep(36.,290.,viewD));',
+   'if(facing<.115||sheet.a<coverage+(.96-coverage)*(1.-smoothstep(.115,.66,facing)))discard;',
+   'vec3 leaf=pow(clamp(sheet.rgb/sheet.a,0.,1.),vec3(2.2));',
+   '#include <color_fragment>'
+  ].join('\n')).replace('#include <opaque_fragment>',[
+   'vec3 N=normalize(profile+vec3(.0,.0,.019));',
+   'float bright=clamp(dot(N,normalize(vec3(-.73,-.53,.62)))*.6+.51,0.,1.);',
+   'float outside=smoothstep(.04,.47,length(profile));',
+   'float direct=bright*(.64+.36*outside)*getShadowMask();',
+   'float lift=smoothstep(-.38,.31,profile.z);',
+   'outgoingLight=leaf*(vec3(.30,.345,.364)+lift*.245+direct*vec3(.84,.703,.442)+outside*.078);',
+   '#include <opaque_fragment>'
+  ].join('\n'))
+ }
+ return m
 }
 
 const movingStudents=[]
@@ -641,14 +807,99 @@ function depthShading(){
  m.uniforms.inv.value.set(1/x,1/y);m.uniforms.scale.value.set(h*camera.aspect,h)
  scene.overrideMaterial=depth
  environment.visible=false;footmarks.visible=false
+ for(let o of forestVolumes)o.visible=false
  renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null)
+ for(let o of forestVolumes)o.visible=o.count>0
  scene.overrideMaterial=null;environment.visible=true;footmarks.visible=true
  renderer.setRenderTarget(filter);renderer.render(screen,cam);renderer.setRenderTarget(null)
  renderer.autoClear=false;renderer.render(blur,cam);renderer.autoClear=true
 }
 
+// Quiet, locally synthesized footsteps, courtyard breeze and bird calls.
+let sound,master,wind,buffer,lastBird=0,footTime=0,soundOn=false
+function soundToggle(){
+ if(!sound){
+  sound=new AudioContext()
+  master=sound.createGain();master.gain.value=.24;master.connect(sound.destination)
+  buffer=sound.createBuffer(1,sound.sampleRate*4,sound.sampleRate)
+  let v=buffer.getChannelData(0)
+  for(let i=0;i<v.length;i++)v[i]=2*Math.random()-1
+  const s=sound.createBufferSource();s.buffer=buffer;s.loop=true
+  let low=sound.createBiquadFilter();low.type='lowpass';low.frequency.value=690
+  wind=sound.createGain();wind.gain.value=.006
+  s.connect(low).connect(wind).connect(master);s.start()
+ }
+ soundOn=!soundOn
+ $('ambience').textContent=(soundOn?'关闭':'开启')+'环境音 · B'
+ if(soundOn)sound.resume();else sound.suspend()
+ flash(soundOn?'已开启环境音':'已静音')
+}
+function envelope(src,duration,volume,t){
+ const level=sound.createGain(),param=level.gain
+ param.setValueAtTime(.0001,t);param.exponentialRampToValueAtTime(volume,t+.016)
+ param.exponentialRampToValueAtTime(.0001,t+duration)
+ src.connect(level);level.connect(master)
+}
+function softStep(t,f,duration,volume){
+ const src=sound.createBufferSource();src.buffer=buffer
+ const filt=sound.createBiquadFilter();filt.type='bandpass';filt.frequency.value=f;filt.Q.value=.8
+ src.connect(filt);envelope(filt,duration,volume,t)
+ src.start(t,Math.random()*2,duration+.01)
+}
+function fieldSounds(now,distWalk){
+ if(!soundOn||!sound||sound.state!=='running')return
+ const t=sound.currentTime
+ const [u,v]=local(px,py),inside=u>=12&&u<=31.6&&v>0&&v<14&&pz<15
+ wind.gain.setTargetAtTime(inside?.016:.067+.016*S(now*.00107),t,.35)
+ if(!fly){
+  footTime+=distWalk
+  if(footTime>.788){
+   footTime=0
+   let q=.91+Math.random()*.17
+   softStep(t,inside?188:137,.137*q,.49)
+   softStep(t+.047,inside?1556:2780,.078,.071)
+  }
+ }
+ if(now>lastBird){
+  lastBird=now+6400+Math.random()*7400
+  const base=2150+Math.random()*1360
+  for(let i=0;i<3;i++){
+   const o=sound.createOscillator(),ts=t+.17*i
+   o.frequency.setValueAtTime(base*(1-i*.086),ts)
+   o.frequency.exponentialRampToValueAtTime(base*(i===2?.78:1.16),ts+.072)
+   o.frequency.exponentialRampToValueAtTime(base*.82,ts+.116)
+   envelope(o,.146,inside?.006:.022,ts);o.start(ts);o.stop(ts+.16)
+  }
+ }
+}
+$('ambience').onclick=()=>{soundToggle();closePanel()}
+document.addEventListener('visibilitychange',()=>{if(soundOn)document.hidden?sound.suspend():sound.resume()})
+
 let px,py,pz,eyeZ,yaw,pitch,fly=false,lastStop=21,prev=0,lastSpace=-1e6
-let drag=false,moved=false,dirty=true,walkPhase=0,bob=0,menu='',timer,pm=0
+let drag=false,dirty=true,walkPhase=0,bob=0,menu='',timer,pm=0
+let lookLocked=false,shouldRelock=false,locking=false,aim=false,normalFov=67
+let jumpZ=0,jumpV=0,duck=0,vForward=0,vRight=0,vUp=0
+const defaults={sens:100,field:67,invert:false,sway:true}
+let prefs={...defaults}
+try{Object.assign(prefs,JSON.parse(localStorage.getItem('linghai.hs.mouse.v1')||'{}'))}catch{}
+function applyPrefs(){
+ prefs.sens=clamp(Number(prefs.sens)||100,20,280)
+ prefs.field=clamp(Number(prefs.field)||67,50,90)
+ for(let k in defaults)$(k)[typeof defaults[k]==='boolean'?'checked':'value']=prefs[k]
+ $('sensN').textContent=prefs.sens+'%'
+ $('fieldN').textContent=prefs.field+'°'
+ normalFov=prefs.field;dirty=true
+ try{localStorage.setItem('linghai.hs.mouse.v1',JSON.stringify(prefs))}catch{}
+}
+for(let k in defaults)$(k).oninput=()=>{prefs[k]=typeof defaults[k]==='boolean'?$(k).checked:+$(k).value;applyPrefs()}
+$('resetView').onclick=()=>{prefs={...defaults};applyPrefs()}
+$('pauseBtn').onclick=()=>openPanel('settings')
+$('openRoute').onclick=()=>openPanel('route')
+$('resume').onclick=()=>{shouldRelock=true;closePanel()}
+applyPrefs()
+function clearMotion(){
+ keys.clear();lastSpace=-1e6;aim=false;drag=false;vForward=vRight=vUp=0
+}
 const keys=new Set(),down=(...a)=>+a.some(k=>keys.has(k)),screenEl=$('screen')
 const albumPhotos=[]
 let picNum=0
@@ -672,18 +923,19 @@ function flash(t){
 }
 function jump(i){
  if(!stops[i])return
- lastStop=i;fly=false;lastSpace=-1e6;keys.clear();bob=0
+ lastStop=i;fly=false;clearMotion();bob=jumpZ=jumpV=duck=0
  ;[,px,py,pz,yaw,pitch]=stops[i]
  let floor=campus(px,py,pz)
  if(floor!=null)pz=floor
  eyeZ=pz+1.615;dirty=true
- if(camera){camera.fov=i===21?69:63;camera.updateProjectionMatrix()}
+ normalFov=prefs.field
+ if(camera){camera.fov=normalFov;camera.updateProjectionMatrix()}
  closePanel();updateHUD()
 }
 function flight(){
  if(!fly){
-  fly=true;pz+=.49
-  flash('飞行中　空格上升　Ctrl 或 C 下降　Shift 加速')
+  fly=true;pz+=Math.max(.49,jumpZ);jumpZ=jumpV=duck=0
+  flash('飞行中　空格上升　C 或 Ctrl 下降　Shift 加速')
  }else{
   let spot=null
   for(let t=0;t<=170&&!spot;t++){
@@ -697,7 +949,7 @@ function flight(){
    }
   }
   if(!spot){jump(lastStop);return}
-  ;[px,py,pz]=spot;fly=false;eyeZ=pz+1.615
+  ;[px,py,pz]=spot;fly=false;eyeZ=pz+1.615;vUp=vRight=vForward=0
   flash('已落地　'+describe(px,py,pz))
  }
  dirty=true;updateHUD()
@@ -711,13 +963,25 @@ function updateCamera(dt){
  const x=down('KeyD')-down('KeyA'),y=down('KeyW')-down('KeyS'),upDown=down('Space','KeyE')-down('ControlLeft','ControlRight','KeyC','KeyQ')
  let a=down('ArrowRight')-down('ArrowLeft'),b=down('ArrowUp')-down('ArrowDown')
  if(a||b){yaw+=a*dt*1.89;pitch=clamp(pitch+b*dt*1.35,-1.55,1.55);dirty=true}
- let speed=down('ShiftLeft','ShiftRight')?(fly?27:5.6):(fly?8.2:2.46)
- let step=speed*dt/Math.max(1,dist(x,y)),dx=(S(yaw)*y+C(yaw)*x)*step,dy=(C(yaw)*y-S(yaw)*x)*step
+ let crouch=!fly&&down('KeyC','ControlLeft','ControlRight')&&jumpZ===0
+ let fast=down('ShiftLeft','ShiftRight')&&!crouch&&!aim
+ let speed=fast?(fly?27:5.7):fly?8.2:crouch?1.33:aim?1.72:2.75
+ let reach=speed/Math.max(1,dist(x,y)),gain=1-Math.exp(-dt*(fly?16:26))
+ vForward+=(reach*y-vForward)*gain;vRight+=(reach*x-vRight)*gain
+ if(!y&&abs(vForward)<.012)vForward=0
+ if(!x&&abs(vRight)<.012)vRight=0
+ let dx=(S(yaw)*vForward+C(yaw)*vRight)*dt,dy=(C(yaw)*vForward-S(yaw)*vRight)*dt
+ let targetFov=aim?Math.max(23,normalFov*.58):normalFov+(fast&&(x||y)?3:0)
+ if(abs(targetFov-camera.fov)>.013){
+  camera.fov+=(targetFov-camera.fov)*(1-Math.exp(-17*dt));camera.updateProjectionMatrix();dirty=true
+ }
  const ox=px,oy=py
  if(fly){
-  if(x||y||upDown)dirty=true
-  px=clamp(px+dx,-196,307);py=clamp(py+dy,-161,311);pz=clamp(pz+upDown*speed*dt*.677,0,208)
- }else if(x||y){
+  vUp+=(upDown*speed*.677-vUp)*gain
+  if(!upDown&&abs(vUp)<.012)vUp=0
+  if(dx||dy||vUp)dirty=true
+  px=clamp(px+dx,-196,307);py=clamp(py+dy,-161,311);pz=clamp(pz+vUp*dt,0,208)
+ }else if(dx||dy){
   let count=Math.ceil(dist(dx,dy)/.056)
   for(let i=0;i<count;i++){
    const u=dx/count,v=dy/count
@@ -732,12 +996,20 @@ function updateCamera(dt){
   dirty=true
  }
  let traveled=dist(px-ox,py-oy)
+ if(!fly&&(jumpZ>0||jumpV>0)){
+  jumpZ+=jumpV*dt-7.9*dt*dt
+  jumpV-=15.8*dt
+  if(jumpZ<=0){jumpZ=jumpV=0;if(soundOn)softStep(sound.currentTime,128,.19,.47)}
+  dirty=true
+ }
+ duck+=((crouch?.55:0)-duck)*(1-Math.exp(-17*dt))
+ if(soundOn)fieldSounds(performance.now(),jumpZ===0?traveled:0)
  walkPhase+=traveled*4.44
- let next=(traveled>.0002&&!fly?.012*sinPhase():0)
+ let next=(traveled>.0002&&!fly&&prefs.sway&&jumpZ===0?(fast?.022:.012)*sinPhase():0)
  bob+=(next-bob)*(1-Math.exp(-13*dt))
- let target=pz+1.615+bob
+ let target=pz+1.615+bob+jumpZ-duck
  if(Math.abs(target-eyeZ)>.0005||Math.abs(bob)>.0004)dirty=true
- eyeZ+=fly?(target-eyeZ):((target-eyeZ)*(1-Math.exp(-19*dt)))
+ eyeZ+=fly||jumpZ>0?(target-eyeZ):((target-eyeZ)*(1-Math.exp(-24*dt)))
  camera.position.set(px,py,eyeZ)
  camera.lookAt(px+S(yaw)*C(pitch),py+C(yaw)*C(pitch),eyeZ+S(pitch))
  environment.position.copy(camera.position)
@@ -820,20 +1092,23 @@ function updateHUD(){
  $('peek').hidden=fly||$('place').textContent.indexOf('照片墙')<0||C(yaw+angle)>-.22
  if($('flylabel').textContent!=(fly?'落地':'起飞')){
   $('flylabel').textContent=fly?'落地':'起飞'
-  $('motion').innerHTML=fly?'<kbd>空格</kbd> 上升　<kbd>Ctrl</kbd> 下降':'<kbd>Shift</kbd> 跑步'
+  $('motion').innerHTML=fly?'<kbd>空格</kbd> 上升　<kbd>C</kbd> 下降':'<kbd>Shift</kbd> 跑步'
  }
  drawMap(false)
 }
-function closePanel(){
- for(let el of ['notes','route','albumModal'])$(el).hidden=true
- menu='';keys.clear();lastSpace=-1e6;dirty=true
+function closePanel(resume=true){
+ for(let el of ['notes','route','albumModal','settings'])$(el).hidden=true
+ menu='';clearMotion();dirty=true
  if(document.activeElement!==screenEl)screenEl.focus({preventScroll:true})
+ if(resume&&shouldRelock){shouldRelock=false;takeMouse()}
 }
 function openPanel(id){
  if(menu==id)return closePanel()
- closePanel();menu=id;keys.clear();drag=false
+ if(!menu)shouldRelock=!!document.pointerLockElement
+ closePanel(false);menu=id
  if(document.pointerLockElement)document.exitPointerLock()
  $(id).hidden=false
+ if(id==='settings')return
  if(id==='albumModal'){showPic(0);return}
  if(id=='route'){
   drawMap(true)
@@ -844,26 +1119,56 @@ function openPanel(id){
  }
 }
 function looking(x,y){
- yaw+=x*.00212*camera.fov/63;pitch=clamp(pitch-y*.00212*camera.fov/63,-1.553,1.553);dirty=true
+ const k=.00255*(prefs.sens/100)*Math.tan(camera.fov*pi/360)/Math.tan(prefs.field*pi/360)
+ yaw=(yaw+x*k)%tau;pitch=clamp(pitch+(prefs.invert?1:-1)*y*k,-1.553,1.553);dirty=true
 }
-screenEl.addEventListener('mousedown',e=>{if(e.button===0){drag=true;moved=false}})
+async function takeMouse(){
+ if(!interactive||menu||document.pointerLockElement||locking)return
+ locking=true;screenEl.focus({preventScroll:true})
+ try{
+  try{await screenEl.requestPointerLock({unadjustedMovement:true})}
+  catch(e){await screenEl.requestPointerLock()}
+ }catch(e){flash('单击场景继续转动视角，也可按住左键拖动')}
+ finally{locking=false}
+}
+screenEl.addEventListener('mousedown',e=>{
+ if(!interactive||menu)return
+ if(e.button===0){drag=true;takeMouse()}
+ if(e.button===2){aim=true;dirty=true;e.preventDefault()}
+ if(e.button===1){normalFov=prefs.field;e.preventDefault()}
+})
+screenEl.addEventListener('contextmenu',e=>e.preventDefault())
 document.addEventListener('mousemove',e=>{
  if(interactive&&!menu&&(drag||document.pointerLockElement===screenEl)){
-  moved=true;looking(e.movementX,e.movementY)
+  looking(e.movementX,e.movementY)
  }
 })
-document.addEventListener('mouseup',()=>drag=false)
-screenEl.onclick=()=>{
- if(!interactive||menu||document.pointerLockElement||moved)return
- try{let q=screenEl.requestPointerLock();if(q)q.catch(()=>flash('可按住鼠标拖动，或用方向键转头'))}catch{flash('按住鼠标拖动转头')}
-}
-document.addEventListener('pointerlockchange',()=>{$('dot').hidden=!document.pointerLockElement;keys.clear();lastSpace=-1e6})
-screenEl.addEventListener('wheel',e=>{if(!menu&&interactive){camera.fov=clamp(camera.fov+Math.sign(e.deltaY)*3,26,85);camera.updateProjectionMatrix();dirty=true}})
+document.addEventListener('mouseup',e=>{if(e.button===0)drag=false;if(e.button===2){aim=false;dirty=true}})
+document.addEventListener('pointerlockchange',()=>{
+ const prior=lookLocked
+ lookLocked=document.pointerLockElement===screenEl
+ $('dot').hidden=!lookLocked
+ $('mouseTip').innerHTML=lookLocked?'右键看近处　<kbd>Esc</kbd> 设置':'单击画面，移动鼠标转头'
+ if(lookLocked&&menu){document.exitPointerLock();return}
+ if(!lookLocked&&prior){
+  clearMotion()
+  if(!menu){openPanel('settings');shouldRelock=true}
+ }
+})
+screenEl.addEventListener('wheel',e=>{if(!menu&&interactive){e.preventDefault();normalFov=clamp(normalFov+Math.sign(e.deltaY)*3,30,90);dirty=true}},{passive:false})
 function full(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>flash('请使用 F11 进入全屏'))}
 window.addEventListener('keydown',e=>{
  if(!interactive)return
  const k=e.code
- if(k==='Escape'){closePanel();return}
+ if(e.repeat&&!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return
+ if(k==='Escape'){
+  if(menu)closePanel()
+  else openPanel('settings')
+  return
+ }
+ if(k==='Tab'&&menu!=='notes'){e.preventDefault();if(!e.repeat)openPanel('settings');return}
+ if(menu==='settings'&&k==='Enter'){$('resume').click();return}
+ if(menu==='settings'&&e.target.tagName==='INPUT')return
  if(menu==='albumModal'){
   if(k==='KeyE')closePanel()
   else if(['ArrowRight','KeyD'].includes(k))showPic(picNum+1)
@@ -876,6 +1181,7 @@ window.addEventListener('keydown',e=>{
  if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ControlLeft','ControlRight','KeyW','KeyS','KeyD','KeyA','KeyC'].includes(k))e.preventDefault()
  if(e.repeat)return
  if(k==='KeyM')return openPanel('route')
+ if(k==='KeyB')return soundToggle()
  if(k==='KeyP')return openPanel('notes')
  if(k==='KeyF')return full()
  if(/^Digit\d$/.test(k))return jump(+k[5])
@@ -886,12 +1192,15 @@ window.addEventListener('keydown',e=>{
  if(k==='Space'){
   let now=performance.now()
   if(now-lastSpace<375){flight();lastSpace=-1e6}
-  else lastSpace=now
+  else {
+   lastSpace=now
+   if(!fly&&jumpZ===0&&duck<.2)jumpV=3.98
+  }
  }
  keys.add(k)
 })
 window.addEventListener('keyup',e=>keys.delete(e.code))
-window.addEventListener('blur',()=>{keys.clear();lastSpace=-1e6;drag=false})
+window.addEventListener('blur',()=>{clearMotion();if(document.pointerLockElement)document.exitPointerLock()})
 window.addEventListener('resize',()=>{if(interactive){quality();dirty=true;if(menu==='albumModal')showPic(picNum)}})
 for(let [i,s] of stops.entries()){
  let b=document.createElement('button');b.innerHTML='<i>'+(i<10?i:'·')+'</i>'+s[0];b.onclick=()=>jump(i);$('jumps').append(b)
@@ -917,7 +1226,7 @@ function renderNotes(){
   to.textContent=n.label+'　'+n.comment
   to.onclick=()=>{
    ;[px,py,pz,yaw,pitch,fly,lastStop]=n.pose
-   eyeZ=pz+1.615;camera.fov=n.zoom;camera.updateProjectionMatrix();closePanel();updateHUD()
+   jumpZ=jumpV=duck=0;eyeZ=pz+1.615;normalFov=n.zoom;camera.fov=normalFov;camera.updateProjectionMatrix();closePanel();updateHUD()
   }
   del.textContent='移除';del.onclick=()=>{notes.splice(i,1);persist();renderNotes()}
   row.append(to,del);$('list').append(row)
