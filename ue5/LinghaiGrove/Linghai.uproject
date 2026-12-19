@@ -1,0 +1,4 @@
+{
+ "FileVersion":3,"EngineAssociation":"5.8","Category":"Games","Description":"Linghai No. 1 Senior High School",
+ "Plugins":[{"Name":"PythonScriptPlugin","Enabled":true,"TargetAllowList":["Editor"]},{"Name":"EditorScriptingUtilities","Enabled":true,"TargetAllowList":["Editor"]}]
+}

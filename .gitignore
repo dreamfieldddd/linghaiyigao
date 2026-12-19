@@ -1,0 +1,12 @@
+# UE5 生成目录（不入库）
+ue5/LinghaiGrove/Binaries/
+ue5/LinghaiGrove/Saved/
+ue5/LinghaiGrove/Intermediate/
+ue5/LinghaiGrove/DerivedDataCache/
+ue5/LinghaiGrove/.vs/
+ue5/LinghaiGrove/*.sln
+
+# OS / 编辑器杂项
+.DS_Store
+Thumbs.db
+desktop.ini
