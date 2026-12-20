@@ -1,0 +1,7 @@
+展示板包含七张用户来图和三张学校实景。来图保留原构图，露脸区域使用遮挡后的马赛克贴图，游戏、工程均未嵌入未经遮挡的七张原图。另三张分别是[夏季教学楼正面](https://www.gx211.cn/school/school1930.shtml)和[校园航拍](https://www.douyin.com/video/7332136460222467391)中的校门、足球场画面。相册供个人回看和场景校对，未核实公开传播许可。
+
+紫领和橙领取自用户提供的合照及课堂照。另参考[辽宁理工学院大课间活动](https://www.lise.edu.cn/sites/html/tyxy/2022_12/02_16/content-25393.shtml)、[沈阳医学院返校活动](https://zssy.symc.edu.cn/info/3222/6981.htm)和[教学日常视频](https://www.douyin.com/video/7276056421614062904)。蓝领是暂定配色，三色没有按年级硬性分配。人物采用简化的三维造型。
+
+《夕照前卫 · 吉林大学中心校区》部分乔木、人物、自行车网格和动作来自张凯玄的 [JLU-Campus-Blender](https://github.com/ZhangKX5522/JLU-Campus-Blender) © 2026，遵循 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。已调整布置、尺度、材质、校服、人物步态和实时细节。详见[原项目许可说明](https://github.com/ZhangKX5522/JLU-Campus-Blender/blob/master/LICENSING.md)。
+
+天空及部分材质来自 [Poly Haven](https://polyhaven.com/license)，按 CC0 使用。校园范围参考 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，其他地理资料和纹理出处详见[项目说明与素材署名](项目说明与素材署名.md)。实时绘制使用 [Three.js](https://threejs.org/)，© 2010–2023 three.js authors，MIT 许可全文随游戏内置。
