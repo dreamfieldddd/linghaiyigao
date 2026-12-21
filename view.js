@@ -205,16 +205,52 @@ function mesh(record,buf){
  batches.push({obj,reduced,full:geo.index,bounds,mats,inst,max,name,kind});scene.add(obj)
 }
 let strideMat,pending
-function bundle(recs,str){
- pending=(async()=>{
-  const bin=atob(str),b=new Uint8Array(bin.length)
-  for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i)
-  const raw=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  for(let i=0;i<recs.length;i++){
-   mesh(recs[i],raw)
-   if(i%(phone?6:14)===(phone?5:13))await new Promise(r=>setTimeout(r,0))
+const parts={"detail": [["g1_detail_0_0", "g1_detail_0_1", "g1_detail_0_2"], ["g1_detail_1_0", "g1_detail_1_1"], ["g1_detail_2_0", "g1_detail_2_1", "g1_detail_2_2"], ["g1_detail_3_0", "g1_detail_3_1", "g1_detail_3_2"], ["g1_detail_4_0", "g1_detail_4_1", "g1_detail_4_2"], ["g1_detail_5_0"]], "entry": [["g1_entry_0_0", "g1_entry_0_1", "g1_entry_0_2"], ["g1_entry_1_0", "g1_entry_1_1", "g1_entry_1_2"], ["g1_entry_2_0"]], "grounds": [["g1_grounds_0_0", "g1_grounds_0_1", "g1_grounds_0_2"], ["g1_grounds_1_0"], ["g1_grounds_2_0", "g1_grounds_2_1"], ["g1_grounds_3_0", "g1_grounds_3_1"], ["g1_grounds_4_0", "g1_grounds_4_1", "g1_grounds_4_2"], ["g1_grounds_5_0", "g1_grounds_5_1", "g1_grounds_5_2"], ["g1_grounds_6_0", "g1_grounds_6_1", "g1_grounds_6_2"], ["g1_grounds_7_0", "g1_grounds_7_1", "g1_grounds_7_2"], ["g1_grounds_8_0", "g1_grounds_8_1"], ["g1_grounds_9_0", "g1_grounds_9_1"]], "life": [["g1_life_0_0", "g1_life_0_1"], ["g1_life_1_0", "g1_life_1_1", "g1_life_1_2"], ["g1_life_2_0"], ["g1_life_3_0", "g1_life_3_1"], ["g1_life_4_0", "g1_life_4_1", "g1_life_4_2", "g1_life_4_3"], ["g1_life_5_0", "g1_life_5_1"], ["g1_life_6_0", "g1_life_6_1", "g1_life_6_2"], ["g1_life_7_0"], ["g1_life_8_0", "g1_life_8_1"], ["g1_life_9_0"], ["g1_life_10_0", "g1_life_10_1", "g1_life_10_2"], ["g1_life_11_0", "g1_life_11_1"], ["g1_life_12_0"]], "upper": [["g1_upper_0_0", "g1_upper_0_1", "g1_upper_0_2"], ["g1_upper_1_0"]]} 
+const pieces=new Map(),inflight=new Map()
+function piece(id,data){if(inflight.has(id))pieces.set(id,data)}
+function getPiece(id){
+ if(pieces.has(id))return Promise.resolve()
+ if(inflight.has(id))return inflight.get(id)
+ const task=(async()=>{
+  for(let i=0;i<4;i++){
+   if(i)await new Promise(r=>setTimeout(r,600*2**i))
+   if(pieces.has(id))return
+   const tag=document.createElement('script')
+   tag.src=id+'.js'+(i?'?retry='+i:'')
+   await new Promise(done=>{
+    const timer=setTimeout(done,24000)
+    tag.onload=tag.onerror=()=>{clearTimeout(timer);done()}
+    document.head.appendChild(tag)
+   })
+   tag.remove()
+   if(pieces.has(id))return
   }
- })()
+  throw Error('网络中断 '+id)
+ })().finally(()=>inflight.delete(id))
+ inflight.set(id,task);return task
+}
+async function group(name,label){
+ const list=parts[name],total=list.length
+ while(list.length){
+  const files=list[0]
+  const ui=ready?$('streamInfo'):$('phase')
+  ui.textContent=label+' '+(total-list.length+1)+'/'+total
+  for(let k=0;k<files.length;k+=3)await Promise.all(files.slice(k,k+3).map(getPiece))
+  const bin=atob(files.map(f=>pieces.get(f)).join('')),b=new Uint8Array(bin.length)
+  for(let i=0;i<b.length;i++)b[i]=bin.charCodeAt(i)
+  let buf
+  try{buf=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
+  finally{files.forEach(f=>pieces.delete(f))}
+  const bytes=new Uint8Array(buf),cut=bytes.indexOf(10)
+  const records=JSON.parse(new TextDecoder().decode(bytes.subarray(0,cut))),raw=buf.slice(cut+1)
+  for(const rec of records){
+   const prev=batches.length
+   mesh(rec,raw)
+   if(ready&&prev<batches.length)batches[prev].obj.visible=false
+   if(phone&&ready)await new Promise(r=>setTimeout(r,5))
+  }
+  list.shift()
+ }
 }
 function script(name){
  return new Promise((yes,no)=>{
@@ -317,16 +353,38 @@ async function start(){
  }))
  sky=new T.Mesh(new T.SphereGeometry(950,88,48),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:false,uniforms:{sky:{value:images.texSky},rain:weather.rain,night:weather.night},vertexShader:'varying vec2 sphereUV;void main(){sphereUV=vec2(.25-uv.x,uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 sphereUV;uniform sampler2D sky;uniform float night,rain;void main(){float elevation=sin((sphereUV.y-.5)*3.14159265);vec3 skyC=texture2D(sky,sphereUV).rgb;gl_FragColor=vec4(mix(vec3(.87,.9,.92),mix(skyC,vec3(.52,.57,.61),rain*.88),smoothstep(0.,.19,elevation))*(1.-night*.86),1.);}' }))
  sky.rotation.x=Math.PI*.5;sky.renderOrder=-100;scene.add(sky);material=surface();strideMat=surface(true)
- let i=1
- for(const [name,msg] of Object.entries({grounds:'铺设校园与运动场',halls:'布置宿舍与走廊',life:'栽种柳树与绿篱',detail:'安装门窗与校徽'})){
-  $('phase').textContent=msg;document.querySelector('progress').value=i++
-  await script(name);await pending
+ $('phase').textContent='进入 107 寝室'
+ document.querySelector('progress').value=3
+ if(!window.DecompressionStream)throw Error('请用新版 Safari 或 Chrome 打开')
+ while(true){
+  try{await group('entry','进入寝室');break}
+  catch(e){console.error(e);$('phase').textContent='连接中断 · 点击继续加载';await new Promise(done=>$('loading').onclick=done);$('loading').onclick=null}
  }
  document.querySelector('progress').value=5
  startPlay();visit(12);walk(0);visible(true);sky.position.copy(camera.position);renderer.render(scene,camera)
  $('loading').hidden=true;ready=true
  tell(phone?'左手移动 · 右手转向 · 双击跳跃起飞':'单击画面转头 · M 选择地点 · Esc 设置')
  requestAnimationFrame(frame)
- album().catch(console.error)
+ const status=$('streamInfo')
+ status.hidden=false
+ const queue=[['grounds','教学楼和操场'],['detail','建筑细节'],['upper','楼层标识'],['life','树木和同学']]
+ async function stream(){
+  status.onclick=null
+  while(queue.length){
+   const [name,label]=queue[0]
+   status.textContent='加载'+label+' · '+(5-queue.length)+'/4'
+   try{await group(name,'加载'+label)}
+   catch(e){console.error(e);status.textContent=label+'中断 · 点此续载';status.onclick=stream;return}
+   queue.shift();visible(true)
+   if(name==='grounds'){
+    outside=true
+    if(queued!==null)visit(queued)
+    else tell('室外已开放 · 可通过地点前往操场')
+   }
+  }
+  status.hidden=true
+  album().catch(console.error)
+ }
+ stream()
 }
 start().catch(e=>{$('phase').textContent='加载失败 · '+e.message;console.error(e)})

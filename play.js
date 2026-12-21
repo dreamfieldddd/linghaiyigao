@@ -78,6 +78,7 @@ function actionUp(){
 }
 function play(dt){
  for(const b of balls){
+  if(!outside)break
   const {v,p,r,football,obj}=b
   if(carried===b){
    const dir=camera.getWorldDirection(new V())

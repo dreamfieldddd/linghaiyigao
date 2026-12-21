@@ -73,7 +73,12 @@ function flyUI(){
  $('flight').textContent=fly?'落地':'起飞';$('up').textContent=fly?'上升':'跳跃';$('down').textContent=fly?'下降':'下蹲'
 }
 let refreshShadows=true
+let outside=false,queued=null
 function visit(i){
+ if(!outside&&![12,13,14,15].includes(i)){
+  queued=i;showMenu('');tell('正在加载，完成后前往'+stops[i][0]);return
+ }
+ queued=null
  refreshShadows=true;stepZ=velocity=0;charging=0
  showMenu('');lastStop=i;practice(i)
  const a=stops[i];x=a[1];y=a[2];z=a[3];yaw=a[4];pitch=a[5]
@@ -82,6 +87,7 @@ function visit(i){
  Array.from($('locations').children).forEach((b,j)=>b.classList.toggle('active',j===i))
 }
 function toggleFly(){
+ if(!outside){tell('室外场景载入后可以飞行');return}
  fly=!fly;z=fly?z+stepZ+.6:ground(x,y,z+.33);stepZ=velocity=0
  if(!fly&&ground(x,y,z+.33,z)===null){visit(lastStop===16?0:lastStop);return}
  eye=z+1.59;flyUI()
@@ -93,6 +99,7 @@ function push(){
  else{lastTap=t;if(!fly&&stepZ===0)velocity=3.65}
 }
 function advance(dx,dy){
+ if(!outside&&(x+dx<148||x+dx>234||Math.abs(y+dy-[116.81,164.7,212.49].find(k=>Math.abs(y-k)<11))>9)){tell('室外正在加载，可先参观宿舍');return false}
  const floor=ground(x+dx,y+dy,z+.327,z)
  if(floor===null||z-floor>1.05)return false
  x+=dx;y+=dy;z=floor;return true
