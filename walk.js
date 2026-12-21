@@ -60,7 +60,7 @@ function ground(x,y,cap,wallAt=null){
 let x=0,y=0,z=0,yaw=0,pitch=0,eye=0,fly=false,ready=false,menu='',lastTap=-500,stepZ=0,velocity=0,joyX=0,joyY=0,lastStop=0,notice,drag=false
 const keys=new Set()
 function tell(t){clearTimeout(notice);$('tip').textContent=t;$('tip').hidden=false;notice=setTimeout(()=>$('tip').hidden=true,3100)}
-function stopMotion(){keys.clear();joyX=joyY=stepZ=velocity=0;lastTap=-500;drag=false;$('knob').style.transform='none'}
+const resetTouch=[];function stopMotion(){resetTouch.forEach(fn=>fn());keys.clear();joyX=joyY=stepZ=velocity=0;lastTap=-500;drag=false;$('knob').style.transform='none'}
 function showMenu(n){
  stopMotion();charging=0;menu=n;$('shade').hidden=!n
  if(!n)return
@@ -143,15 +143,37 @@ window.addEventListener('mouseup',()=>drag=false)
 document.addEventListener('mousemove',e=>{if(!phone&&!menu&&(drag||document.pointerLockElement))turn(e.movementX,e.movementY)})
 if(phone){
  function bind(id,begin,move,end){
-  let pointer=null
+  let pointer=null;resetTouch.push(()=>{pointer=null})
   const el=$(id)
   el.onpointerdown=e=>{if(!ready||menu||pointer!==null)return;e.preventDefault();pointer=e.pointerId;el.setPointerCapture(pointer);begin(e)}
   el.onpointermove=e=>{if(pointer===e.pointerId&&!menu)move(e)}
   el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{if(pointer===e.pointerId){pointer=null;end()}}
  }
- function axis(e){let r=$('pad').getBoundingClientRect(),a=e.clientX-r.left-r.width/2,b=e.clientY-r.top-r.height/2,f=Math.max(39,Math.hypot(a,b));joyX=a/f;joyY=-b/f;$('knob').style.transform='translate('+39*joyX+'px,'+-39*joyY+'px)'}
+ function axis(e){let r=$('pad').getBoundingClientRect(),a=e.clientX-r.left-r.width/2,b=e.clientY-r.top-r.height/2,f=Math.max(r.width*.335,Math.hypot(a,b));joyX=a/f;joyY=-b/f;$('knob').style.transform='translate('+r.width*.335*joyX+'px,'+-r.width*.335*joyY+'px)'}
  bind('pad',axis,axis,()=>{joyX=joyY=0;$('knob').style.transform='none'})
  let a,b
  bind('view',e=>{a=e.clientX;b=e.clientY},e=>{turn(e.clientX-a,e.clientY-b);a=e.clientX;b=e.clientY},()=>{})
  for(const [id,k]of [['up','Space'],['down','KeyC']])bind(id,()=>{if(id==='up')push();keys.add(k)},()=>{},()=>keys.delete(k))
+}
+
+const vertical=()=>phone&&innerHeight>innerWidth
+if(phone){
+ const fallback=()=>{$('orientHint').textContent='请关闭手机竖屏锁定，再将手机横过来';$('startWide').hidden=true}
+ const syncScreen=()=>{
+  stopMotion();charging=0
+  $('expand').textContent=document.fullscreenElement?'退出全屏':'全屏'
+  if(!vertical()&&ready)tell('左手移动 · 右手转向 · 双击跳跃起飞')
+ }
+ async function full(){
+  try{
+   if(!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'})
+   await screen.orientation.lock('landscape')
+  }catch{if(vertical())fallback()}
+ }
+ $('startWide').onclick=full
+ if(!document.documentElement.requestFullscreen){fallback();$('expand').hidden=true}
+ $('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():full()
+ document.addEventListener('fullscreenchange',syncScreen)
+ matchMedia('(orientation: portrait)').addEventListener('change',syncScreen)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMotion();charging=0}})
 }

@@ -7,8 +7,8 @@ $('scale').value=percent
 function resize(){
  $('value').textContent=percent+'%'
  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix()
- renderer.setPixelRatio(percent/100*Math.min(devicePixelRatio,phone?1.65:1.4,(phone?1220:2048)/Math.max(innerWidth,innerHeight)))
- renderer.setSize(innerWidth,innerHeight,false)
+ renderer.setPixelRatio(percent/100*Math.min(devicePixelRatio,phone?1.65:1.4,(phone?1140:2048)/Math.max(innerWidth,innerHeight)))
+ renderer.setSize(innerWidth,innerHeight,false);refreshShadows=true
 }
 $('scale').oninput=()=>{percent=+$('scale').value;resize();try{localStorage.setItem('LinghaiSettings.scale',percent)}catch{}}
 function surface(anim=false){
@@ -107,7 +107,7 @@ function mesh(record,buf){
   for(let j=0;j<3;j++)p[i*3+j]=origin[j]+u[5*i+j]*step[j]
   for(let j=0;j<4;j++)ink[i*4+j]=bytes[i*10+j+6]
  }
- const I=n<65536?Uint16Array:Uint32Array,indices=new I(buf,(off+n*10+3)&~3,count)
+ const I=n<65536?Uint16Array:Uint32Array,indices=new I(buf,(off+n*10+3)&~3,count).slice()
  geo.setAttribute('position',new T.BufferAttribute(p,3));geo.setAttribute('ink',new T.BufferAttribute(ink,4))
  geo.setIndex(new T.BufferAttribute(indices,1));geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere()
  const mats=instances.map(matrix)
@@ -151,7 +151,7 @@ function bundle(recs,str){
   const raw=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   for(let i=0;i<recs.length;i++){
    mesh(recs[i],raw)
-   if(i%14===13)await new Promise(r=>setTimeout(r,0))
+   if(i%(phone?6:14)===(phone?5:13))await new Promise(r=>setTimeout(r,0))
   }
  })()
 }
@@ -227,7 +227,7 @@ function visible(force){
 let prev=0,lastCheck=0,oldYaw=9,oldPitch=9,oldInside=null
 function frame(t){
  requestAnimationFrame(frame)
- if(document.hidden||phone&&t-prev<29)return
+ if(document.hidden||vertical()||phone&&t-prev<(menu?240:29))return
  const dt=limit((t-prev)*.001,0,.075);prev=t
  if(!menu)walk(dt)
  if(!menu){clock.value+=dt;play(dt)}sky.position.copy(camera.position)
