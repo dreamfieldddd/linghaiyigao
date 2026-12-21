@@ -1,13 +1,74 @@
 "use strict";
 let renderer,scene,camera,light,sky,material,clock={value:0},lastShadow=new V(-1000,0,0)
 const batches=[],images={},viewFrustum=new T.Frustum(),proj=new T.Matrix4(),sphere=new T.Sphere()
-let percent=phone?80:115
+let percent=phone?80:120
 try{percent=limit(Number(localStorage.getItem('LinghaiSettings.scale'))||percent,50,150)}catch{}
 $('scale').value=percent
+let quality=1, elapsedAA=0, samplesAA=0, fastAA=0, filterAA=null
+function tuneAA(ms){
+ if(!phone)return
+ if(menu||ms>650||ms<15){elapsedAA=samplesAA=fastAA=0;return}
+ elapsedAA+=ms;samplesAA++
+ if(elapsedAA<2600||samplesAA<10)return
+ const avg=elapsedAA/samplesAA
+ elapsedAA=samplesAA=0
+ fastAA=avg<36?fastAA+1:0
+ const next=avg>42?Math.max(-2,quality-1):fastAA>=3?Math.min(2,quality+1):quality
+ if(next!==quality){quality=next;fastAA=0;resize()}
+}
+function smoothFrame(){
+ if(!phone||quality<0)return
+ const w=renderer.domElement.width,h=renderer.domElement.height
+ if(!w||!h)return
+ if(!filterAA){
+  const pass=new T.Scene(),cam=new T.Camera(),origin=new T.Vector2()
+  const mat=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,
+   uniforms:{frameTex:{value:null},px:{value:new T.Vector2()}},
+   vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+   fragmentShader:`
+   uniform sampler2D frameTex;
+   uniform vec2 px;
+   float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+   void main(){
+    vec2 uv=gl_FragCoord.xy*px;
+    vec3 center=texture2D(frameTex,uv).rgb;
+    float mid=lum(center);
+    vec2 d=px*.75;
+    float nw=lum(texture2D(frameTex,uv+vec2(-d.x,d.y)).rgb);
+    float ne=lum(texture2D(frameTex,uv+d).rgb);
+    float sw=lum(texture2D(frameTex,uv-d).rgb);
+    float se=lum(texture2D(frameTex,uv+vec2(d.x,-d.y)).rgb);
+    float lo=min(mid,min(min(nw,ne),min(sw,se)));
+    float hi=max(mid,max(max(nw,ne),max(sw,se)));
+    if(hi-lo<max(.035,hi*.105)){gl_FragColor=vec4(center,1.);return;}
+    vec2 dir=vec2(sw+se-nw-ne,nw+sw-ne-se);
+    dir=px*clamp(dir/(min(abs(dir.x),abs(dir.y))+.024*(nw+ne+sw+se)+.008),-5.,5.);
+    vec3 a=.5*(texture2D(frameTex,uv-dir/6.).rgb+texture2D(frameTex,uv+dir/6.).rgb);
+    vec3 b=.5*a+.25*(texture2D(frameTex,uv-dir*.5).rgb+texture2D(frameTex,uv+dir*.5).rgb);
+    float y=lum(b);
+    gl_FragColor=vec4(mix(center,(y<lo||y>hi)?a:b,.86),1.);
+   }`})
+  const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat);quad.frustumCulled=false;pass.add(quad)
+  filterAA={pass,cam,origin,mat}
+ }
+ const {pass,cam,origin,mat}=filterAA
+ let tex=mat.uniforms.frameTex.value
+ if(!tex||tex.image.width!==w||tex.image.height!==h){
+  tex?.dispose()
+  tex=new T.FramebufferTexture(w,h)
+  tex.minFilter=tex.magFilter=T.LinearFilter
+  mat.uniforms.frameTex.value=tex
+  mat.uniforms.px.value.set(1/w,1/h)
+ }
+ renderer.copyFramebufferToTexture(origin,tex)
+ renderer.autoClear=false
+ try{renderer.render(pass,cam)}finally{renderer.autoClear=true}
+}
+
 function resize(){
  $('value').textContent=percent+'%'
  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix()
- renderer.setPixelRatio(percent/100*Math.min(devicePixelRatio,phone?1.65:1.4,(phone?1140:2048)/Math.max(innerWidth,innerHeight)))
+ renderer.setPixelRatio(percent/100*(phone?[.81,.86,.91,1,1.09][quality+2]:1)*Math.min(devicePixelRatio,phone?1.65:1.4,(phone?1140:2048)/Math.max(innerWidth,innerHeight)))
  renderer.setSize(innerWidth,innerHeight,false);refreshShadows=true
 }
 $('scale').oninput=()=>{percent=+$('scale').value;resize();try{localStorage.setItem('LinghaiSettings.scale',percent)}catch{}}
@@ -228,13 +289,14 @@ let prev=0,lastCheck=0,oldYaw=9,oldPitch=9,oldInside=null
 function frame(t){
  requestAnimationFrame(frame)
  if(document.hidden||vertical()||phone&&t-prev<(menu?240:29))return
+ tuneAA(t-prev)
  const dt=limit((t-prev)*.001,0,.075);prev=t
  if(!menu)walk(dt)
  if(!menu){clock.value+=dt;play(dt)}sky.position.copy(camera.position)
  if(t-lastCheck>110||Math.abs(yaw-oldYaw)+Math.abs(pitch-oldPitch)>.09){
   visible((speedTime&&Math.floor(t/700)!==Math.floor(lastCheck/700))||refreshShadows);refreshShadows=false;oldYaw=yaw;oldPitch=pitch;lastCheck=t
  }
- renderer.render(scene,camera)
+ renderer.render(scene,camera);smoothFrame()
 }
 async function start(){
  renderer=new T.WebGLRenderer({canvas:$('view'),antialias:!phone,powerPreference:'high-performance',logarithmicDepthBuffer:true})
